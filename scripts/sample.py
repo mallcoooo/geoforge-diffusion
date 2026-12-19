@@ -7,7 +7,7 @@ from geoforge_diffusion.utils.runtime import configure_windows_conda_dll_search
 
 _DLL_HANDLE = configure_windows_conda_dll_search()
 
-from geoforge_diffusion.sampling.runner import sample  # noqa: E402
+from geoforge_diffusion.sampling.runner import SCALE_FACTORS, sample  # noqa: E402
 
 
 def main():
@@ -24,6 +24,13 @@ def main():
     parser.add_argument("--condition-seed", type=int, default=None)
     parser.add_argument("--seeds", type=int, nargs="+", default=None)
     parser.add_argument("--num-steps", type=int)
+    parser.add_argument(
+        "--scale-factor",
+        type=int,
+        choices=SCALE_FACTORS,
+        help="Time and trace scale for the model embedding. Overrides scale_factor in "
+        "sampling.json (default 1). The input grid stays unchanged.",
+    )
     parser.add_argument("--device")
     parser.add_argument("--precision", choices=["fp32", "bf16", "fp16"], default=None)
     parser.add_argument(

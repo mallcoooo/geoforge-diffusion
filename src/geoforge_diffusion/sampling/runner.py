@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -23,6 +24,8 @@ from geoforge_diffusion.sampling.forward import PoststackForward
 from geoforge_diffusion.sampling.low_frequency import LowFrequencyLogImpedancePrior
 from geoforge_diffusion.training.checkpoint import load_checkpoint
 from geoforge_diffusion.utils.io import read_json, write_json
+
+SCALE_FACTORS = (1, 2, 4)
 
 
 def minimal_shape(shape, divisor):
@@ -99,6 +102,7 @@ def sample(args):
         "seeds": [1001],
         "precision": "fp32",
         "condition_seed": 42,
+        "scale_factor": 1,
         "dps_scale": 0.05,
         "low_frequency_weight": 0.0,
     }
@@ -107,12 +111,16 @@ def sample(args):
             setattr(args, key, settings.get(key, default))
     if not args.seeds or min(args.seeds) < 0 or len(set(args.seeds)) != len(args.seeds):
         raise ValueError("Seeds must be nonempty, unique and nonnegative")
+    if isinstance(args.scale_factor, bool) or args.scale_factor not in SCALE_FACTORS:
+        raise ValueError(f"scale_factor must be one of {SCALE_FACTORS}")
     saved = load_checkpoint(args.checkpoint)
     if saved.get("format") != "geoforge_public_edm_v1":
         raise ValueError("Use a checkpoint produced by the public training entry point")
     stats = GlobalAIStats.from_dict(saved["stats"])
     device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     model = create_edm_model(saved["model_config"]).to(device).eval()
+    if args.scale_factor != 1 and not model.network.use_scale_embedding:
+        raise ValueError("This checkpoint has scale embedding disabled")
     model.load_state_dict(saved["ema"]["model"])
     model.requires_grad_(False)
     ai = load_impedance_time_x(sample_dir.parent, sample_dir.name)
@@ -129,7 +137,8 @@ def sample(args):
         args.condition_seed,
     )
 
-    kwargs = {"log2_scale_factors": torch.zeros((1, 2), device=device)}
+    log2_scale_factors = [math.log2(args.scale_factor)] * 2
+    kwargs = {"log2_scale_factors": torch.tensor([log2_scale_factors], device=device)}
     if model.network.conditioning_enabled:
         kwargs.update(
             {
@@ -258,7 +267,8 @@ def sample(args):
             "original_shape": [height, width],
             "sampling_shape": list(network_shape),
             "padding_bottom_right": [padding[3], padding[1]],
-            "log2_scale_factors": [0.0, 0.0],
+            "scale_factor": args.scale_factor,
+            "log2_scale_factors": log2_scale_factors,
             "array_layout": "sample_time_trace",
             "num_steps": sampler.num_steps,
             "condition_source": "fixed" if (sample_dir / "conditions.npz").is_file() else "sampled",

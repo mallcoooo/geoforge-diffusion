@@ -1,0 +1,103 @@
+# Section 2.1. Lengths are in metres, time in seconds and angles in degrees.
+# Generate into a separate directory to keep the archived samples and splits intact.
+seed: 20260624
+grid: {nx: 1024, nz: 1024, dx: 12.5, dz: 4.0}
+
+stratigraphy:
+  # Test for a clinoform first, then for an unconformity in the remaining models.
+  clinoform_probability: 0.30
+  unconformity_probability: 0.30
+  mean_layer_thickness_range_m: [25, 50]
+  min_layer_thickness_m: 8
+  mean_thickness_jitter: 0.35
+  thickness_sigma: 0.28
+  thickness_correlation_length_range_m: [300, 1000]
+  unconformity_depth_fraction_range: [0.35, 0.70]
+  unconformity_min_sequence_thickness_m: 120
+  unconformity_relief_range_m: [20, 80]
+  unconformity_wavelength_range_m: [1200, 5000]
+  unconformity_dip_degrees_range: [-3, 3]
+  unconformity_max_slope_degrees: 8
+  clinoform_center_x_fraction_range: [0.35, 0.65]
+  clinoform_center_z_fraction_range: [0.30, 0.70]
+  clinoform_width_fraction_range: [0.75, 1.15]
+  clinoform_profile_length_fraction_range: [0.45, 0.85]
+  clinoform_mean_package_thickness_range_m: [320, 900]
+  clinoform_progradation_length_range_m: [2500, 10500]
+  clinoform_layer_count_range: [10, 28]
+  clinoform_surface_spacing_range_m: [16, 45]
+  clinoform_relief_range_m: [250, 850]
+  clinoform_max_slope_degrees: 12
+  clinoform_shape_families: [linear, quadratic, exponential, sigmoid, gompertz, weibull, tanh]
+
+# States from mud-dominated to sand-dominated. Restart the chain across erosion.
+lithology:
+  initial: [0.35, 0.25, 0.25, 0.15]
+  transition:
+    - [0.62, 0.27, 0.09, 0.02]
+    - [0.28, 0.42, 0.24, 0.06]
+    - [0.07, 0.24, 0.43, 0.26]
+    - [0.02, 0.08, 0.28, 0.62]
+
+structure:
+  events: [tilt, fold, fault]
+  tilt_dip_degrees_range: [0.4, 2.0]
+  fold_count_range: [3, 10]
+  fold_amplitude_range_m: [350, 1200]
+  fold_width_range_m: [1200, 4500]
+  fold_center_fraction_range: [0.15, 0.85]
+  fold_asymmetry_range: [-0.35, 0.35]
+  fold_depth_gradient_range: [-0.20, 0.20]
+  fold_max_limb_dip_degrees: 12
+  fault_pattern: [random, self_branching, stair_case, relay_ramp, horst_and_graben]
+  fault_count_range: [3, 10]
+  fault_style_probabilities: {normal: 0.75, reverse: 0.25}
+  fault_throw_range_m: [20, 120]
+  fault_displacement_length_ratio_range: [0.004, 0.030]
+  fault_dip_degrees_range: [40, 75]
+  fault_center_x_fraction_range: [0.15, 0.85]
+  fault_center_z_fraction_range: [0.20, 0.80]
+
+# Milder post-depositional deformation for the prograding packages.
+clinoform_structure:
+  events: [tilt, fold]
+  tilt_dip_degrees_range: [0.0, 0.6]
+  fold_count_range: [1, 2]
+  fold_amplitude_range_m: [25, 120]
+  fold_width_range_m: [3500, 9000]
+  fold_max_limb_dip_degrees: 4
+
+petrophysics:
+  x_spacing_m: 75
+  nodes_per_layer: 10
+  nugget: 0.015
+  variance_scale: 0.85
+  rgt_persistence: 0.05
+  lateral_correlation_range_m: [350, 1100]
+  # Latent sandiness, quality and fluid scores, in that order.
+  correlation:
+    - [1.0, 0.38, -0.10]
+    - [0.38, 1.0, -0.18]
+    - [-0.10, -0.18, 1.0]
+  vclay: [[0.68, 0.92], [0.42, 0.72], [0.18, 0.48], [0.04, 0.24]]
+  surface_phi: [[0.20, 0.30], [0.23, 0.34], [0.27, 0.38], [0.31, 0.43]]
+  floor_phi: [[0.035, 0.085], [0.045, 0.105], [0.060, 0.130], [0.075, 0.155]]
+  water_saturation_range: [0.72, 1.0]
+  porosity_compaction_rate_range_per_km: [0.18, 0.60]
+  clinoform_fabric_amplitude: 1.0
+  clinoform_fabric_transition_width_fraction: 1.0
+  compaction_depth_scale_m: [1800, 4200]
+  compaction_texture_sigma_m: [225, 12]
+  feldspar_texture_sigma_m: [300, 12]
+
+rock_physics:
+  # Table 1. Bulk modulus and shear modulus in GPa, density in g/cm³.
+  quartz: [37.0, 44.0, 2.65]
+  clay: [21.0, 7.0, 2.58]
+  feldspar: [75.0, 26.0, 2.62]
+  # Pore fluids only require bulk modulus and density.
+  water: [2.25, 1.02]
+  hydrocarbon: [0.80, 0.85]
+  critical_porosity: 0.42
+  time_velocity_smoothing_sigma_m: [300, 60]
+  sample_interval: 0.002
